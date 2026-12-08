@@ -185,13 +185,19 @@ function setQual(q) {
   load(cur);
 }
 
+/* tandai tombol kualitas aktif TANPA reload */
+function markQual() {
+  document.querySelectorAll('[data-q]').forEach(b =>
+    b.classList.toggle('qa', b.dataset.q === QUAL));
+}
+
 v.addEventListener('canplay', () => { ld.style.opacity = 0; setTimeout(()=>{ ld.style.display='none'; }, 260); });
 v.addEventListener('ended', () => { if (cur < TOTAL) load(cur + 1); });
 
 /* start */
 const h = parseInt(location.hash.slice(1));
 load(h >= 1 && h <= TOTAL ? h : 1);
-setQual(QUAL);
+markQual();
 </script>
 </body>
 </html>
