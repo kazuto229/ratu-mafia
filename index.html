@@ -95,7 +95,11 @@
 <script>
 const TOTAL = 56;
 const DRAMA = '1000031';
-const HLS = n => `https://video.dramatap.app/dramas/${DRAMA}/gs/ep${n}.m3u8`;
+/* Playlist statis di repo — 720p pakai sumber asli, 540p/1080p pakai
+   playlist yang sudah di-rewrite (blob tidak bisa dipakai hls.js). */
+const HLS = (n, q) => (q === '720p')
+  ? `https://video.dramatap.app/dramas/${DRAMA}/gs/ep${n}.m3u8`
+  : `pl/${n}_${q}.m3u8`;
 let cur = 1;
 let QUAL = (() => { try { return localStorage.getItem('gsq') || '720p'; } catch(e){ return '720p'; } })();
 
@@ -145,29 +149,23 @@ function load(n) {
   errB.style.display = 'none';
   history.replaceState(null, '', '#' + n);
 
-  // ambil playlist, kalau bukan 720p ubah segmennya
+  // playlist: 720p langsung, 540p/1080p dari file statis di repo
   ensureHls(native => {
-    fetch(HLS(n)).then(r => r.text()).then(text => {
-      if (QUAL !== '720p') {
-        text = text.replace(/\/720p\//g, `/${QUAL}/`).replace(/_720p_/g, `_${QUAL}_`);
-      }
-      const blob = new Blob([text], {type:'application/vnd.apple.mpegurl'});
-      const src  = URL.createObjectURL(blob);
+    const url = HLS(n, QUAL);
 
-      if (native) {
-        v.src = src;
-        v.play().catch(()=>{});
-      } else {
-        if (hls) { hls.destroy(); hls = null; }
-        hls = new Hls({maxBufferLength: 30, enableWorker: true});
-        hls.loadSource(src);
-        hls.attachMedia(v);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(()=>{}));
-        hls.on(Hls.Events.ERROR, (e, d) => {
-          if (d.fatal) showErr('Stream error: ' + d.type);
-        });
-      }
-    }).catch(e => showErr('Gagal ambil playlist'));
+    if (native) {
+      v.src = url;
+      v.play().catch(()=>{});
+    } else {
+      if (hls) { hls.destroy(); hls = null; }
+      hls = new Hls({maxBufferLength: 30, enableWorker: true});
+      hls.loadSource(url);
+      hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(()=>{}));
+      hls.on(Hls.Events.ERROR, (e, d) => {
+        if (d.fatal) showErr('Stream error: ' + d.details);
+      });
+    }
   });
 }
 
