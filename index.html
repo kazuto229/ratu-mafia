@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080c">
+<title>Ratu Mafia — Streaming</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#08080c;color:#e8e8f0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;
+       padding-bottom:env(safe-area-inset-bottom)}
+  header{width:100%;max-width:560px;padding:14px 18px;display:flex;align-items:center;gap:10px;
+         border-bottom:1px solid #1a1a26;position:sticky;top:0;background:#08080ceb;
+         backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:20}
+  h1{font-size:14.5px;font-weight:600;letter-spacing:-.01em;flex:1;
+     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10.5px;padding:3px 9px;border-radius:20px;background:#132b21;
+         border:1px solid #235c42;color:#5ee9a4;font-weight:600;flex:0 0 auto}
+  .wrap{width:100%;max-width:560px}
+  .player{width:100%;aspect-ratio:9/16;max-height:76vh;background:#000;
+          position:relative;display:flex;align-items:center;justify-content:center}
+  video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+           background:#000c;pointer-events:none;transition:opacity .25s}
+  .spin{width:34px;height:34px;border:2.5px solid #22222f;border-top-color:#5ee9a4;
+        border-radius:50%;animation:sp .75s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .info{padding:13px 18px 6px;display:flex;align-items:baseline;gap:8px}
+  .info span{font-size:12px;color:#7a7a92}
+  .info b{color:#e8e8f0;font-size:16px;font-weight:650}
+  .qual{display:flex;gap:6px;padding:2px 18px 10px;align-items:center;flex-wrap:wrap}
+  .qlab{font-size:10px;color:#5c5c74;text-transform:uppercase;letter-spacing:.08em;
+        font-weight:600;margin-right:2px}
+  .qual button{padding:5px 11px;font-size:11px;border-radius:7px;border:1px solid #24242f;
+               background:#12121b;color:#8a8aa2;font-family:inherit;font-weight:600;
+               cursor:pointer;transition:.15s}
+  .qual button:active{transform:scale(.95)}
+  .qual button.qa{background:#132b21;border-color:#2b7d59;color:#5ee9a4}
+  .nav{display:flex;gap:8px;padding:0 18px 14px}
+  .nav button{flex:1;padding:11px;border-radius:10px;border:1px solid #24242f;
+              background:#12121b;color:#c0c0d2;font-size:12.5px;font-weight:600;
+              cursor:pointer;font-family:inherit;transition:.15s}
+  .nav button:active{transform:scale(.98)}
+  .nav button:disabled{opacity:.32;cursor:not-allowed}
+  .nav button.play{background:#132b21;border-color:#2b7d59;color:#5ee9a4}
+  .gridwrap{padding:0 18px 20px}
+  .glab{font-size:10.5px;color:#5c5c74;text-transform:uppercase;letter-spacing:.08em;
+        font-weight:600;margin-bottom:9px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
+  .grid button{padding:9px 0;border-radius:7px;border:1px solid #1e1e29;background:#101018;
+               color:#8a8aa2;font-size:11.5px;font-weight:600;font-family:inherit;
+               cursor:pointer;transition:.13s;position:relative}
+  .grid button:active{transform:scale(.94)}
+  .grid button.free{border-color:#1e3d2e;color:#7ec99e}
+  .grid button.cur{background:#2b7d59;border-color:#5ee9a4;color:#fff;box-shadow:0 0 14px #2b7d5944}
+  .err{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+       justify-content:center;gap:8px;background:#000d;text-align:center;padding:24px}
+  .err p{font-size:12px;color:#ff8f8f;line-height:1.5}
+  .err button{background:#132b21;border:1px solid #2b7d59;color:#5ee9a4;
+              padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;
+              font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ratu Mafia Bikin Sekolah Geger</h1>
+  <span class="badge">56 EP</span>
+</header>
+<div class="wrap">
+  <div class="player">
+    <video id="v" playsinline controls preload="metadata" crossorigin="anonymous"></video>
+    <div class="loading" id="ld"><div class="spin"></div></div>
+    <div class="err" id="err">
+      <p id="errmsg">Gagal memuat episode</p>
+      <button onclick="retry()">Coba lagi</button>
+    </div>
+  </div>
+  <div class="info"><span>Episode</span><b id="cur">1</b><span>/ 56</span></div>
+  <div class="qual">
+    <span class="qlab">Kualitas</span>
+    <button data-q="540p" onclick="setQual('540p')">540p</button>
+    <button data-q="720p" onclick="setQual('720p')">720p</button>
+    <button data-q="1080p" onclick="setQual('1080p')">1080p HD</button>
+  </div>
+  <div class="nav">
+    <button id="prev" onclick="go(cur-1)">← Sebelumnya</button>
+    <button id="next" class="play" onclick="go(cur+1)">Berikutnya →</button>
+  </div>
+  <div class="gridwrap">
+    <div class="glab">Pilih Episode</div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<script>
+const TOTAL = 56;
+const DRAMA = '1000031';
+const HLS = n => `https://video.dramatap.app/dramas/${DRAMA}/gs/ep${n}.m3u8`;
+let cur = 1;
+let QUAL = (() => { try { return localStorage.getItem('gsq') || '720p'; } catch(e){ return '720p'; } })();
+
+const v    = document.getElementById('v');
+const ld   = document.getElementById('ld');
+const grid = document.getElementById('grid');
+const errB = document.getElementById('err');
+const msg  = document.getElementById('errmsg');
+
+/* bangun grid episode */
+for (let i = 1; i <= TOTAL; i++) {
+  const b = document.createElement('button');
+  b.textContent = i;
+  b.dataset.n = i;
+  b.onclick = () => { load(i); document.querySelector('.player').scrollIntoView({behavior:'smooth',block:'center'}); };
+  grid.appendChild(b);
+}
+
+function highlight() {
+  [...grid.children].forEach(b => b.classList.toggle('cur', +b.dataset.n === cur));
+  document.getElementById('cur').textContent = cur;
+  document.getElementById('prev').disabled = cur <= 1;
+  document.getElementById('next').disabled = cur >= TOTAL;
+}
+
+/* HLS.js kalau browser tidak dukung native */
+function ensureHls(cb) {
+  if (v.canPlayType('application/vnd.apple.mpegurl')) return cb(true); // Safari/iOS native
+  if (window.Hls) return cb(false);
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js';
+  s.onload = () => cb(false);
+  s.onerror = () => { showErr('Gagal memuat player library'); };
+  document.head.appendChild(s);
+}
+
+let hls = null;
+
+function load(n) {
+  if (n < 1 || n > TOTAL) return;
+  cur = n; highlight();
+  ld.style.opacity = 1; ld.style.display = 'flex';
+  errB.style.display = 'none';
+  history.replaceState(null, '', '#' + n);
+
+  // ambil playlist, kalau bukan 720p ubah segmennya
+  ensureHls(native => {
+    fetch(HLS(n)).then(r => r.text()).then(text => {
+      if (QUAL !== '720p') {
+        text = text.replace(/\/720p\//g, `/${QUAL}/`).replace(/_720p_/g, `_${QUAL}_`);
+      }
+      const blob = new Blob([text], {type:'application/vnd.apple.mpegurl'});
+      const src  = URL.createObjectURL(blob);
+
+      if (native) {
+        v.src = src;
+        v.play().catch(()=>{});
+      } else {
+        if (hls) { hls.destroy(); hls = null; }
+        hls = new Hls({maxBufferLength: 30, enableWorker: true});
+        hls.loadSource(src);
+        hls.attachMedia(v);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(()=>{}));
+        hls.on(Hls.Events.ERROR, (e, d) => {
+          if (d.fatal) showErr('Stream error: ' + d.type);
+        });
+      }
+    }).catch(e => showErr('Gagal ambil playlist'));
+  });
+}
+
+function showErr(m) {
+  ld.style.display = 'none';
+  msg.textContent = m;
+  errB.style.display = 'flex';
+}
+
+function retry() { load(cur); }
+
+function setQual(q) {
+  QUAL = q;
+  document.querySelectorAll('[data-q]').forEach(b =>
+    b.classList.toggle('qa', b.dataset.q === q));
+  try { localStorage.setItem('gsq', q); } catch(e){}
+  load(cur);
+}
+
+v.addEventListener('canplay', () => { ld.style.opacity = 0; setTimeout(()=>{ ld.style.display='none'; }, 260); });
+v.addEventListener('ended', () => { if (cur < TOTAL) load(cur + 1); });
+
+/* start */
+const h = parseInt(location.hash.slice(1));
+load(h >= 1 && h <= TOTAL ? h : 1);
+setQual(QUAL);
+</script>
+</body>
+</html>
