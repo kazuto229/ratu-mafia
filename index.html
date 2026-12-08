@@ -121,14 +121,18 @@ function highlight() {
   document.getElementById('next').disabled = cur >= TOTAL;
 }
 
-/* HLS.js kalau browser tidak dukung native */
+/* HLS.js. Chrome/Edge bilang canPlayType='maybe' tapi TIDAK benar-benar
+   dukung HLS — jadi hanya Safari/iOS yang boleh pakai native. */
 function ensureHls(cb) {
-  if (v.canPlayType('application/vnd.apple.mpegurl')) return cb(true); // Safari/iOS native
+  const ua = navigator.userAgent;
+  const isSafari = /^((?!chrome|android).)*safari/i.test(ua) ||
+                   (/iPhone|iPad|iPod/.test(ua) && !window.MSStream);
+  if (isSafari && v.canPlayType('application/vnd.apple.mpegurl')) return cb(true);
   if (window.Hls) return cb(false);
   const s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js';
-  s.onload = () => cb(false);
-  s.onerror = () => { showErr('Gagal memuat player library'); };
+  s.onload = () => window.Hls ? cb(false) : showErr('Library player gagal dimuat');
+  s.onerror = () => showErr('Gagal memuat library player. Cek koneksi.');
   document.head.appendChild(s);
 }
 
