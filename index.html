@@ -82,6 +82,7 @@
     <button data-q="540p" onclick="setQual('540p')">540p</button>
     <button data-q="720p" onclick="setQual('720p')">720p</button>
     <button data-q="1080p" onclick="setQual('1080p')">1080p HD</button>
+    <button id="subbtn" data-sub="1" onclick="toggleSub()">Sub Indo</button>
   </div>
   <div class="nav">
     <button id="prev" onclick="go(cur-1)">← Sebelumnya</button>
@@ -191,6 +192,40 @@ function markQual() {
 
 v.addEventListener('canplay', () => { ld.style.opacity = 0; setTimeout(()=>{ ld.style.display='none'; }, 260); });
 v.addEventListener('ended', () => { if (cur < TOTAL) load(cur + 1); });
+
+let SUB = (() => { try { return localStorage.getItem('gssub') !== '0'; } catch(e){ return true; } })();
+let curVtt = null;
+
+function toggleSub() {
+  SUB = !SUB;
+  try { localStorage.setItem('gssub', SUB ? '1' : '0'); } catch(e){}
+  document.getElementById('subbtn').classList.toggle('qa', SUB);
+  if (curVtt) curVtt.mode = SUB ? 'showing' : 'hidden';
+}
+
+/* muat subtitle Indonesia (hasil OCR+terjemahan) kalau ada */
+function loadSub(n) {
+  const old = document.querySelectorAll('track[data-gs]');
+  old.forEach(t => t.remove());
+  curVtt = null;
+  const tr = document.createElement('track');
+  tr.kind = 'subtitles';
+  tr.label = 'Indonesia';
+  tr.srclang = 'id';
+  tr.dataset.gs = '1';
+  tr.src = `sub/${n}.vtt`;
+  tr.default = SUB;
+  v.appendChild(tr);
+  tr.addEventListener('load', () => {
+    curVtt = tr.track;
+    curVtt.mode = SUB ? 'showing' : 'hidden';
+    document.getElementById('subbtn').style.opacity = 1;
+  });
+  tr.addEventListener('error', () => {
+    tr.remove();
+    document.getElementById('subbtn').style.opacity = .35;
+  });
+}
 
 /* start */
 const h = parseInt(location.hash.slice(1));
