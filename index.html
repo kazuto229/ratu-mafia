@@ -95,11 +95,9 @@
 <script>
 const TOTAL = 56;
 const DRAMA = '1000031';
-/* Playlist statis di repo — 720p pakai sumber asli, 540p/1080p pakai
-   playlist yang sudah di-rewrite (blob tidak bisa dipakai hls.js). */
-const HLS = (n, q) => (q === '720p')
-  ? `https://video.dramatap.app/dramas/${DRAMA}/gs/ep${n}.m3u8`
-  : `pl/${n}_${q}.m3u8`;
+/* Playlist statis di repo — semua kualitas, URL absolut, tanpa blob
+   (blob tidak bisa dipakai hls.js untuk resolve segmen). */
+const HLS = (n, q) => `pl/${n}_${q}.m3u8`;
 let cur = 1;
 let QUAL = (() => { try { return localStorage.getItem('gsq') || '720p'; } catch(e){ return '720p'; } })();
 

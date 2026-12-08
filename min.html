@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>min</title></head>
+<body>
+<video id="v" controls muted playsinline style="width:100%;max-width:400px"></video>
+<pre id="log" style="font:12px monospace;color:#0a0"></pre>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+<script>
+var v = document.getElementById('v');
+function L(m){ document.getElementById('log').textContent += m + "\n"; }
+L('Hls: ' + typeof Hls);
+var h = new Hls();
+h.on(Hls.Events.ERROR, function(e, d){ L('ERR ' + d.type + ' ' + d.details + ' fatal=' + d.fatal); });
+h.on(Hls.Events.MANIFEST_PARSED, function(){ L('MANIFEST OK'); v.play().catch(function(err){ L('play:' + err.name); }); });
+h.on(Hls.Events.FRAG_LOADED, function(){ L('FRAG OK'); });
+h.loadSource('https://video.dramatap.app/dramas/1000031/gs/ep11.m3u8');
+h.attachMedia(v);
+setTimeout(function(){
+  L('dur=' + v.duration + ' res=' + v.videoWidth + 'x' + v.videoHeight + ' rs=' + v.readyState);
+}, 7000);
+</script>
+</body></html>
