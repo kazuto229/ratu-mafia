@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080c">
+<title>Ratu Mafia Bikin Sekolah Geger — Sub Indo</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#08080c;color:#e8e8f0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center}
+  header{width:100%;max-width:560px;padding:14px 18px;display:flex;align-items:center;gap:10px;
+         border-bottom:1px solid #1a1a26;position:sticky;top:0;background:#08080ceb;
+         backdrop-filter:blur(14px);z-index:20}
+  h1{font-size:14px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10.5px;padding:3px 9px;border-radius:20px;background:#132b21;
+         border:1px solid #235c42;color:#5ee9a4;font-weight:600;flex:0 0 auto}
+  .wrap{width:100%;max-width:560px}
+  .player{width:100%;aspect-ratio:9/16;max-height:74vh;background:#000;position:relative;
+          display:flex;align-items:center;justify-content:center}
+  video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+           background:#000c;pointer-events:none;transition:opacity .25s}
+  .spin{width:34px;height:34px;border:2.5px solid #22222f;border-top-color:#5ee9a4;
+        border-radius:50%;animation:sp .75s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .info{padding:13px 18px 6px;display:flex;align-items:baseline;gap:8px}
+  .info span{font-size:12px;color:#7a7a92}
+  .info b{color:#e8e8f0;font-size:16px;font-weight:650}
+  .note{margin:0 18px 10px;padding:9px 12px;border-radius:9px;background:#1a1410;
+        border:1px solid #4a3418;font-size:11.5px;color:#e0b876;line-height:1.5;display:none}
+  .nav{display:flex;gap:8px;padding:0 18px 14px}
+  .nav button{flex:1;padding:11px;border-radius:10px;border:1px solid #24242f;
+              background:#12121b;color:#c0c0d2;font-size:12.5px;font-weight:600;
+              cursor:pointer;font-family:inherit;transition:.15s}
+  .nav button:active{transform:scale(.98)}
+  .nav button:disabled{opacity:.32;cursor:not-allowed}
+  .nav button.play{background:#132b21;border-color:#2b7d59;color:#5ee9a4}
+  .gridwrap{padding:0 18px 24px}
+  .glab{font-size:10.5px;color:#5c5c74;text-transform:uppercase;letter-spacing:.08em;
+        font-weight:600;margin-bottom:9px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
+  .grid button{padding:9px 0;border-radius:7px;border:1px solid #1e1e29;background:#101018;
+               color:#8a8aa2;font-size:11.5px;font-weight:600;font-family:inherit;
+               cursor:pointer;transition:.13s;position:relative}
+  .grid button:active{transform:scale(.94)}
+  .grid button.free{color:#8ecfa8}
+  .grid button.locked{color:#4a4a5c;border-color:#1a1a22}
+  .grid button.cur{background:#2b7d59;border-color:#5ee9a4;color:#fff;box-shadow:0 0 14px #2b7d5944}
+  .grid button.free::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+    width:3px;height:3px;border-radius:50%;background:#5ee9a4}
+  .err{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+       justify-content:center;gap:12px;background:#000e;text-align:center;padding:24px}
+  .err p{font-size:12.5px;color:#ff9f9f;line-height:1.6;max-width:280px}
+  .err .sub{font-size:11px;color:#8a8a9a}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ratu Mafia Bikin Sekolah Geger</h1>
+  <span class="badge">SUB INDO</span>
+</header>
+<div class="wrap">
+  <div class="player">
+    <video id="v" playsinline controls preload="metadata"></video>
+    <div class="loading" id="ld"><div class="spin"></div></div>
+    <div class="err" id="err">
+      <p id="errmsg"></p>
+      <p class="sub" id="errsub"></p>
+    </div>
+  </div>
+  <div class="info"><span>Episode</span><b id="cur">1</b><span>/ 56</span></div>
+  <div class="note" id="note">
+    Episode 11–56 masih terkunci server (berbayar). Yang bisa diputar: 1–10.
+  </div>
+  <div class="nav">
+    <button id="prev" onclick="go(cur-1)">← Sebelumnya</button>
+    <button id="next" class="play" onclick="go(cur+1)">Berikutnya →</button>
+  </div>
+  <div class="gridwrap">
+    <div class="glab">Pilih Episode · titik hijau = bisa diputar</div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<script>
+const TOTAL = 56;
+const FREE = [1,2,3,4,5,6,7,8,9,10];
+const isFree = n => FREE.includes(n);
+const HLS = n => `plid/${n}.m3u8`;
+let cur = 1;
+
+const v = document.getElementById('v');
+const ld = document.getElementById('ld');
+const grid = document.getElementById('grid');
+const errB = document.getElementById('err');
+const msg = document.getElementById('errmsg');
+const sub = document.getElementById('errsub');
+const note = document.getElementById('note');
+
+for (let i = 1; i <= TOTAL; i++) {
+  const b = document.createElement('button');
+  b.textContent = i;
+  b.dataset.n = i;
+  b.className = isFree(i) ? 'free' : 'locked';
+  b.onclick = () => { load(i); document.querySelector('.player').scrollIntoView({behavior:'smooth', block:'center'}); };
+  grid.appendChild(b);
+}
+
+function highlight() {
+  [...grid.children].forEach(b => b.classList.toggle('cur', +b.dataset.n === cur));
+  document.getElementById('cur').textContent = cur;
+  document.getElementById('prev').disabled = cur <= 1;
+  document.getElementById('next').disabled = cur >= TOTAL;
+  note.style.display = isFree(cur) ? 'none' : 'block';
+}
+
+function ensureHls(cb) {
+  const ua = navigator.userAgent;
+  const isSafari = /^((?!chrome|android).)*safari/i.test(ua) ||
+                   (/iPhone|iPad|iPod/.test(ua) && !window.MSStream);
+  if (isSafari && v.canPlayType('application/vnd.apple.mpegurl')) return cb(true);
+  if (window.Hls) return cb(false);
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js';
+  s.onload = () => window.Hls ? cb(false) : showErr('Library player gagal dimuat', '');
+  s.onerror = () => showErr('Gagal memuat library player', 'Cek koneksi internet');
+  document.head.appendChild(s);
+}
+
+let hls = null;
+
+function load(n) {
+  if (n < 1 || n > TOTAL) return;
+  cur = n; highlight();
+  errB.style.display = 'none';
+  history.replaceState(null, '', '#' + n);
+
+  if (!isFree(n)) {
+    ld.style.display = 'none';
+    if (hls) { hls.destroy(); hls = null; }
+    v.removeAttribute('src'); v.load();
+    showErr('Episode ' + n + ' terkunci',
+            'Server hanya membuka playlist untuk episode 1–10. Video subtitle Indonesia-nya ada, tapi nama file segmennya tidak diberikan server.');
+    return;
+  }
+
+  ld.style.opacity = 1; ld.style.display = 'flex';
+  ensureHls(native => {
+    if (native) {
+      v.src = HLS(n); v.play().catch(()=>{});
+    } else {
+      if (hls) { hls.destroy(); hls = null; }
+      hls = new Hls({maxBufferLength: 30, enableWorker: true});
+      hls.loadSource(HLS(n));
+      hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(()=>{}));
+      hls.on(Hls.Events.ERROR, (e, d) => {
+        if (d.fatal) showErr('Gagal memuat stream', d.details || '');
+      });
+    }
+  });
+}
+
+function showErr(m, s) {
+  ld.style.display = 'none';
+  msg.textContent = m;
+  sub.textContent = s || '';
+  errB.style.display = 'flex';
+}
+
+v.addEventListener('canplay', () => { ld.style.opacity = 0; setTimeout(()=>{ ld.style.display='none'; }, 260); });
+v.addEventListener('ended', () => { if (cur < TOTAL) load(cur + 1); });
+
+const h = parseInt(location.hash.slice(1));
+load(h >= 1 && h <= TOTAL ? h : 1);
+</script>
+</body>
+</html>
